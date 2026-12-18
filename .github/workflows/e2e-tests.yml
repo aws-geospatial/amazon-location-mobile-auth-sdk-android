@@ -45,6 +45,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Download and cache the Gradle distribution and dependencies before the
+      # emulator starts, with the action's retries, so a failed download fails
+      # fast instead of after the emulator boots. A download inside the
+      # emulator step failed once with "Connection refused".
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Download Gradle
+        run: ./gradlew --version
+
       # Hardware acceleration for the emulator.
       - name: Enable KVM
         run: |
