@@ -14,6 +14,13 @@ android {
   defaultConfig {
     minSdk = 24
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // scripts/run-e2e.sh passes the test values as environment variables.
+    // Gradle project properties with dots in their names can't go through the
+    // environment on Linux, where /bin/sh drops such variables before
+    // ./gradlew starts Java.
+    for (name in listOf("API_KEY", "AWS_REGION", "IDENTITY_POOL_ID", "TRACKER_NAME")) {
+      System.getenv(name)?.let { testInstrumentationRunnerArguments[name] = it }
+    }
   }
 
   compileOptions {
