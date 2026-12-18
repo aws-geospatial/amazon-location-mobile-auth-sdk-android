@@ -1,0 +1,155 @@
+name: E2E Tests
+
+# Reusable workflow: runs the e2e tests in e2e/ as instrumented tests on an
+# Android emulator against one version of the SDK. Called by
+# kotlin-release.yml (release gate and post-release check) and e2e.yml (daily
+# canary).
+#
+# Credentials come from the test AWS account through the
+# auth-sdk-android-ci-github role, which trusts only workflow runs on main.
+# Never call this from a pull_request or pull_request_target workflow: this is
+# a public repo, and fork code must never run with these credentials.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: >-
+          "local" to test the library in this commit, "latest" for the newest
+          release on Maven Central, or a released version such as 1.1.2
+        type: string
+        required: true
+      wait-for-publish:
+        description: Wait until Maven Central serves `version` before testing it (for a version that was just released)
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  API_LEVEL: 34
+
+jobs:
+  e2e:
+    name: e2e (Android emulator)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Hardware acceleration for the emulator.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Wait for Maven Central to serve ${{ inputs.version }}
+        if: inputs.wait-for-publish
+        run: |
+          url="https://repo1.maven.org/maven2/software/amazon/location/auth/$VERSION/auth-$VERSION.pom"
+          for attempt in $(seq 1 60); do
+            if curl -fsI "$url" >/dev/null; then
+              echo "Maven Central serves $url"
+              exit 0
+            fi
+            echo "Attempt $attempt: Maven Central does not serve $url yet, retrying in 60s"
+            sleep 60
+          done
+          echo "::error::Maven Central still does not serve $url after 60 minutes"
+          exit 1
+
+      # Booting a fresh emulator takes minutes, so keep a booted snapshot.
+      - name: Cache the emulator
+        id: avd-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64
+
+      - name: Create the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Created the emulator snapshot"
+
+      - name: Read test configuration
+        id: config
+        # Pinned to a commit SHA, unlike the other actions in this repo, because
+        # this step runs with the test role's credentials and reads the API key.
+        # A branch or tag reference would run any later change to the shared
+        # repo in this job without review here. To take an update, bump the SHA
+        # in a PR, so the release gate tests it first.
+        uses: aws-geospatial/github-workflows-for-amazon-location/.github/actions/test-credentials@66f29aced6c94a7d5e6f8f7748c69ba8fd47d5e9
+        with:
+          account-id: ${{ vars.TEST_AWS_ACCOUNT_ID }}
+          role-name: auth-sdk-android-ci-github
+          parameters: |
+            /geospatial-sdk-tests/shared/identity-pool-id
+            /geospatial-sdk-tests/shared/tracker-name
+          api-key-arn-parameter: /geospatial-sdk-tests/shared/api-key-arn
+
+      - name: Run e2e tests
+        uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          AWS_REGION: us-east-1
+          API_KEY: ${{ steps.config.outputs.api-key }}
+          IDENTITY_POOL_ID: ${{ fromJSON(steps.config.outputs.values)['identity-pool-id'] }}
+          TRACKER_NAME: ${{ fromJSON(steps.config.outputs.values)['tracker-name'] }}
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash scripts/run-e2e.sh "$VERSION"
+
+      - name: Summarize test results
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(e2e/app/build/outputs/androidTest-results/connected/debug/TEST-*.xml)
+          if (( ${#files[@]} == 0 )); then
+            echo "No test results were written." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "| Test | Result |"
+            echo "|---|---|"
+            for f in "${files[@]}"; do
+              python3 - "$f" <<'EOF'
+          import sys, xml.etree.ElementTree as ET
+          for case in ET.parse(sys.argv[1]).getroot().iter("testcase"):
+              failed = case.find("failure") is not None or case.find("error") is not None
+              print(f"| {case.get('name')} | {'❌ failed' if failed else '✅ passed'} |")
+          EOF
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-reports
+          path: |
+            e2e/app/build/reports/androidTests/connected
+            e2e/app/build/outputs/androidTest-results/connected
+          if-no-files-found: ignore
+          retention-days: 14

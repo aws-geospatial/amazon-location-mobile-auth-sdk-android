@@ -6,7 +6,17 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Release gate: e2e tests against the library in this commit.
+  integration:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/e2e-tests.yml
+    with:
+      version: local
+
   release-kotlin:
+    needs: integration
     permissions:
       contents: write
       actions: write
@@ -20,3 +30,30 @@ jobs:
       SONATYPE_ACCOUNT_GPG_KEY: ${{ secrets.SONATYPE_ACCOUNT_GPG_KEY }}
       SONATYPE_ACCOUNT_GPG_KEY_ID: ${{ secrets.SONATYPE_ACCOUNT_GPG_KEY_ID }}
       SONATYPE_ACCOUNT_GPG_KEY_PASSWORD: ${{ secrets.SONATYPE_ACCOUNT_GPG_KEY_PASSWORD }}
+
+  # Post-release check: e2e tests against the exact version from Maven
+  # Central. Runs only when this run released a new version (`published` is
+  # false when the version was not released before this run). A GitHub release
+  # created with GITHUB_TOKEN doesn't trigger `on: release` workflows, so this
+  # runs here instead.
+  post-release:
+    needs: release-kotlin
+    if: needs.release-kotlin.outputs.published == 'false'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/e2e-tests.yml
+    with:
+      version: ${{ needs.release-kotlin.outputs.current-version }}
+      wait-for-publish: true
+
+  post-release-report:
+    needs: [release-kotlin, post-release]
+    if: always() && needs.release-kotlin.outputs.published == 'false'
+    permissions:
+      issues: write
+    uses: aws-geospatial/github-workflows-for-amazon-location/.github/workflows/e2e-failure-issue.yml@main
+    with:
+      result: ${{ needs.post-release.result }}
+      package: "software.amazon.location:auth:${{ needs.release-kotlin.outputs.current-version }}"
+      title: E2E tests failing against the released auth SDK
