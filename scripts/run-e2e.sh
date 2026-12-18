@@ -37,12 +37,13 @@ case "$VERSION" in
     ;;
 esac
 
-# Pass the test values as Gradle project properties through the environment,
-# so they never appear on a command line.
+# Pass the test values to Gradle as environment variables, which
+# e2e/app/build.gradle.kts forwards to the tests, so they never appear on a
+# command line.
 cd "$REPO_ROOT"
 env \
-  "ORG_GRADLE_PROJECT_android.testInstrumentationRunnerArguments.API_KEY=${API_KEY:-}" \
-  "ORG_GRADLE_PROJECT_android.testInstrumentationRunnerArguments.AWS_REGION=${AWS_REGION:-}" \
-  "ORG_GRADLE_PROJECT_android.testInstrumentationRunnerArguments.IDENTITY_POOL_ID=${IDENTITY_POOL_ID:-}" \
-  "ORG_GRADLE_PROJECT_android.testInstrumentationRunnerArguments.TRACKER_NAME=${TRACKER_NAME:-}" \
+  API_KEY="${API_KEY:-}" \
+  AWS_REGION="${AWS_REGION:-}" \
+  IDENTITY_POOL_ID="${IDENTITY_POOL_ID:-}" \
+  TRACKER_NAME="${TRACKER_NAME:-}" \
   ./gradlew --no-daemon -p e2e :app:connectedDebugAndroidTest -PauthSdkVersion="$SDK_VERSION" "$@"
