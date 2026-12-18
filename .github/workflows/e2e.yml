@@ -1,0 +1,42 @@
+name: E2E Canary
+
+# Daily check that the LATEST RELEASE on Maven Central, used the way the
+# README shows, still works. Service health is covered by the service
+# canaries; this one catches problems in the SDK and its dependencies.
+#
+# No pull_request trigger: this is a public repo, and fork PRs must never get
+# AWS credentials. The test role also trusts only runs on main.
+on:
+  workflow_dispatch:
+  schedule:
+    # 12:00 CST (UTC-6). GitHub cron runs in UTC with no daylight saving
+    # adjustment, so this fires at 13:00 local during CDT.
+    - cron: "0 18 * * *"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/e2e-tests.yml
+    with:
+      version: latest
+
+  # A separate job, so only this job gets issues: write, not the job that
+  # holds the test credentials.
+  report:
+    needs: canary
+    if: always()
+    permissions:
+      issues: write
+    uses: aws-geospatial/github-workflows-for-amazon-location/.github/workflows/e2e-failure-issue.yml@main
+    with:
+      result: ${{ needs.canary.result }}
+      package: "software.amazon.location:auth (latest)"
+      title: E2E tests failing against the released auth SDK
