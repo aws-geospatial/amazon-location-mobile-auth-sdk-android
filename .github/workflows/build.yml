@@ -31,5 +31,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
+      # Caches the Gradle distribution, so the build doesn't download it
+      # from services.gradle.org each run. That download times out at times.
+      - uses: gradle/actions/setup-gradle@v6
+
       - name: Build with Gradle
         run: ./gradlew build
