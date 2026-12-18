@@ -18,14 +18,14 @@ implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
 For the new standalone Maps / Places / Routes SDKs, add the following lines:
 ```
-implementation("aws.sdk.kotlin:geomaps:1.3.65")
-implementation("aws.sdk.kotlin:geoplaces:1.3.65")
-implementation("aws.sdk.kotlin:georoutes:1.3.65")
+implementation("aws.sdk.kotlin:geomaps:1.3.112")
+implementation("aws.sdk.kotlin:geoplaces:1.3.112")
+implementation("aws.sdk.kotlin:georoutes:1.3.112")
 ```
 
 For the consolidated Location SDK that includes Geofencing and Tracking, add the following line:
 ```
-implementation("aws.sdk.kotlin:location:1.3.65")
+implementation("aws.sdk.kotlin:location:1.3.112")
 ```
 
 ## Usage
