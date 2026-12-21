@@ -1,3 +1,9 @@
+# 1.1.3
+
+### ✨ Features and improvements
+
+- Updated the AWS SDK for Kotlin dependencies (`cognitoidentity`, `location`, `geomaps`, `geoplaces`, `georoutes`) from `1.3.65` to `1.3.112`
+
 # 1.1.2
 
 ### ✨ Features and improvements
