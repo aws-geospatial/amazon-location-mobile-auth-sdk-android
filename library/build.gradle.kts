@@ -19,7 +19,7 @@ mavenPublishing {
     publishToMavenCentral(automaticRelease = true)
     signAllPublications()
 
-    coordinates("software.amazon.location", "auth", "1.1.3")
+    coordinates("software.amazon.location", "auth", "2.0.0")
 
     pom {
         name.set("Amazon Location Service Mobile Authentication SDK for Android")

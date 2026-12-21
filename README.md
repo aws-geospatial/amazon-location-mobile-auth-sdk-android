@@ -8,10 +8,12 @@ This authentication SDK works with the overall AWS Kotlin SDK. Both SDKs are pub
 Check the [latest version](https://mvnrepository.com/artifact/software.amazon.location/auth) of auth
 SDK on Maven Central.
 
+Version 2.0.0 and later need Kotlin 2.3 or later and a minimum Android version of API level 24.
+
 Add the following lines to the dependencies section of your build.gradle file in Android Studio:
 
 ```
-implementation("software.amazon.location:auth:1.1.3")
+implementation("software.amazon.location:auth:2.0.0")
 implementation("org.maplibre.gl:android-sdk:11.5.2")
 implementation("com.squareup.okhttp3:okhttp:5.5.1")
 ```
