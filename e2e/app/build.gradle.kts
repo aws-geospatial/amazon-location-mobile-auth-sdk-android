@@ -36,8 +36,8 @@ android {
 dependencies {
   androidTestImplementation("software.amazon.location:auth:$authSdkVersion")
   // The SDK expects the app to bring the AWS SDK clients it uses.
-  androidTestImplementation("aws.sdk.kotlin:geoplaces:1.3.65")
-  androidTestImplementation("aws.sdk.kotlin:location:1.3.65")
+  androidTestImplementation("aws.sdk.kotlin:geoplaces:1.3.112")
+  androidTestImplementation("aws.sdk.kotlin:location:1.3.112")
   androidTestImplementation("androidx.test:runner:1.6.2")
   androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
