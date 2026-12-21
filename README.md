@@ -13,19 +13,19 @@ Add the following lines to the dependencies section of your build.gradle file in
 ```
 implementation("software.amazon.location:auth:1.1.3")
 implementation("org.maplibre.gl:android-sdk:11.5.2")
-implementation("com.squareup.okhttp3:okhttp:4.12.0")
+implementation("com.squareup.okhttp3:okhttp:5.5.1")
 ```
 
 For the new standalone Maps / Places / Routes SDKs, add the following lines:
 ```
-implementation("aws.sdk.kotlin:geomaps:1.3.112")
-implementation("aws.sdk.kotlin:geoplaces:1.3.112")
-implementation("aws.sdk.kotlin:georoutes:1.3.112")
+implementation("aws.sdk.kotlin:geomaps:1.9.61")
+implementation("aws.sdk.kotlin:geoplaces:1.9.61")
+implementation("aws.sdk.kotlin:georoutes:1.9.61")
 ```
 
 For the consolidated Location SDK that includes Geofencing and Tracking, add the following line:
 ```
-implementation("aws.sdk.kotlin:location:1.3.112")
+implementation("aws.sdk.kotlin:location:1.9.61")
 ```
 
 ## Usage

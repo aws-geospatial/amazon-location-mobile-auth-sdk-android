@@ -1,6 +1,5 @@
 plugins {
   id("com.android.library")
-  id("org.jetbrains.kotlin.android")
 }
 
 // A version is required to declare the dependency. When the parent build
@@ -9,7 +8,7 @@ val authSdkVersion = providers.gradleProperty("authSdkVersion").orNull?.ifEmpty 
 
 android {
   namespace = "software.amazon.location.auth.e2e"
-  compileSdk = 34
+  compileSdk = 37
 
   defaultConfig {
     minSdk = 24
@@ -28,16 +27,19 @@ android {
     targetCompatibility = JavaVersion.VERSION_1_8
   }
 
-  kotlinOptions {
-    jvmTarget = "1.8"
+}
+
+kotlin {
+  compilerOptions {
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
   }
 }
 
 dependencies {
   androidTestImplementation("software.amazon.location:auth:$authSdkVersion")
   // The SDK expects the app to bring the AWS SDK clients it uses.
-  androidTestImplementation("aws.sdk.kotlin:geoplaces:1.3.112")
-  androidTestImplementation("aws.sdk.kotlin:location:1.3.112")
+  androidTestImplementation("aws.sdk.kotlin:geoplaces:1.9.61")
+  androidTestImplementation("aws.sdk.kotlin:location:1.9.61")
   androidTestImplementation("androidx.test:runner:1.6.2")
   androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
