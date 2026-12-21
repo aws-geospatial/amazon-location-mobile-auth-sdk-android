@@ -1,3 +1,12 @@
+# 2.0.0
+
+### ⚠ Breaking changes
+
+- Apps now need Kotlin 2.3 or later. The SDK is built with Kotlin 2.4.21, and so is the AWS SDK for Kotlin version it depends on.
+- The minimum supported Android version is now Android 7.0 (API level 24), the AWS SDK for Kotlin's minimum. It was API level 21.
+- Updated the AWS SDK for Kotlin dependencies (`cognitoidentity`, `location`, `geomaps`, `geoplaces`, `georoutes`) from `1.3.112` to `1.9.61`. The SDK's API uses AWS SDK types, such as the client config builders, `CredentialsProvider` and `Credentials`, so apps that use the AWS SDK for Kotlin should move to `1.9.61` or later.
+- Updated OkHttp from `4.12.0` to `5.5.1`, the version the AWS SDK for Kotlin uses.
+
 # 1.1.3
 
 ### ✨ Features and improvements
